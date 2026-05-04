@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Periodic Table — Interactive Reference</title>
+<meta name="description" content="A modern interactive periodic table of the elements.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0C0F;
+    --bg-2: #14161B;
+    --bg-3: #1B1E25;
+    --ink: #F2F3F5;
+    --ink-2: #A0A4AC;
+    --ink-3: #6B6F78;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.18);
+
+    --c-alkali: #FF7A6B;
+    --c-alkaline: #FFB36B;
+    --c-transition: #5BB8E8;
+    --c-post-transition: #9D8FE8;
+    --c-metalloid: #E8C95B;
+    --c-nonmetal: #5BCFB1;
+    --c-halogen: #E87FB8;
+    --c-noble: #B57FE8;
+    --c-lanthanide: #FF9F7E;
+    --c-actinide: #E87199;
+    --c-unknown: #8A8E96;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(91, 184, 232, 0.06), transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(157, 143, 232, 0.05), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+  }
+  @media (max-width: 700px) { .container { padding: 32px 20px 60px; } }
+
+  /* Header */
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; flex-wrap: wrap; margin-bottom: 56px; }
+  .head-text { max-width: 640px; }
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(38px, 5vw, 60px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin-bottom: 18px;
+  }
+  h1 em { font-style: italic; font-weight: 400; color: var(--c-transition); }
+  .head-sub {
+    font-size: 16px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    max-width: 540px;
+  }
+
+  .search-box {
+    position: relative;
+    min-width: 240px;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 14px 11px 38px;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .search-input:focus {
+    outline: none;
+    border-color: var(--border-strong);
+    background: var(--bg-3);
+  }
+  .search-input::placeholder { color: var(--ink-3); }
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.01em;
+  }
+  .legend-item:hover { background: var(--bg-3); color: var(--ink); }
+  .legend-item.active { background: var(--bg-3); color: var(--ink); border-color: var(--border-strong); }
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  /* Periodic table */
+  .table-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 12px;
+    margin: 0 -8px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .table-wrap::-webkit-scrollbar { height: 8px; }
+  .table-wrap::-webkit-scrollbar-track { background: var(--bg-2); border-radius: 4px; }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .periodic {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(58px, 1fr));
+    grid-auto-rows: minmax(58px, auto);
+    gap: 4px;
+    min-width: 1100px;
+    margin-bottom: 24px;
+  }
+  .periodic-lower {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(58px, 1fr));
+    grid-auto-rows: minmax(58px, auto);
+    gap: 4px;
+    min-width: 1100px;
+  }
+
+  /* Element cell */
+  .element {
+    --c: var(--c-unknown);
+    background: color-mix(in oklab, var(--c) 8%, var(--bg-2));
+    border: 1px solid color-mix(in oklab, var(--c) 18%, transparent);
+    border-radius: 6px;
+    padding: 6px 5px 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                background 0.18s ease,
+                border-color 0.18s ease,
+                box-shadow 0.18s ease;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+  }
+  .element:hover {
+    transform: translateY(-2px);
+    background: color-mix(in oklab, var(--c) 16%, var(--bg-2));
+    border-color: color-mix(in oklab, var(--c) 50%, transparent);
+    box-shadow: 0 6px 20px color-mix(in oklab, var(--c) 18%, transparent),
+                0 0 0 1px color-mix(in oklab, var(--c) 30%, transparent) inset;
+    z-index: 5;
+  }
+  .element.dim { opacity: 0.18; }
+  .element.active {
+    border-color: var(--c);
+    box-shadow: 0 0 0 1px var(--c) inset,
+                0 8px 24px color-mix(in oklab, var(--c) 30%, transparent);
+  }
+
+  .e-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: color-mix(in oklab, var(--c) 70%, var(--ink-3));
+    line-height: 1;
+    align-self: flex-start;
+    letter-spacing: 0;
+  }
+  .e-symbol {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(18px, 2.4vw, 24px);
+    font-weight: 500;
+    line-height: 1;
+    margin: 4px 0 3px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .e-name {
+    font-size: 8.5px;
+    color: var(--ink-2);
+    text-align: center;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .e-mass {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    color: var(--ink-3);
+    line-height: 1;
+    margin-top: 3px;
+  }
+
+  /* Series placeholders (La/Ac cells in main table) */
+  .series-link {
+    --c: var(--c-lanthanide);
+    background: color-mix(in oklab, var(--c) 6%, var(--bg-2));
+    border: 1px dashed color-mix(in oklab, var(--c) 30%, transparent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: color-mix(in oklab, var(--c) 80%, var(--ink-2));
+    aspect-ratio: 1 / 1;
+    text-align: center;
+    line-height: 1.2;
+    padding: 4px;
+  }
+  .series-link.actinide-link { --c: var(--c-actinide); }
+
+  .series-label {
+    grid-column: 1 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-3);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Detail panel */
+  .detail-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 100;
+  }
+  .detail-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .detail {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    width: 440px;
+    max-width: 90vw;
+    background: var(--bg-2);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 101;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .detail.open { transform: translateX(0); }
+  @media (max-width: 600px) { .detail { width: 100vw; } }
+
+  .detail-head {
+    --c: var(--c-unknown);
+    padding: 32px 28px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg,
+      color-mix(in oklab, var(--c) 12%, var(--bg-2)) 0%,
+      var(--bg-2) 100%);
+    position: relative;
+  }
+  .detail-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.15s ease;
+  }
+  .detail-close:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .detail-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+  .detail-symbol {
+    font-family: 'Fraunces', serif;
+    font-size: 88px;
+    font-weight: 500;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+  .detail-name {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 28px;
+    font-weight: 400;
+    color: var(--c);
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  .detail-cat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-2);
+  }
+
+  .detail-body { padding: 24px 28px 32px; }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label {
+    font-size: 13px;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+  .detail-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--ink-3);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.01em;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="head-text">
+      <div class="eyebrow">Interactive Reference · 118 Elements</div>
+      <h1>The <em>Periodic</em> Table</h1>
+      <p class="head-sub">A modern visual reference for the chemical elements. Click any cell to see details, or filter by category using the legend below.</p>
+    </div>
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="search" class="search-input" placeholder="Search by name or symbol…" autocomplete="off">
+    </div>
+  </header>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="table-wrap">
+    <div class="periodic" id="periodic"></div>
+    <div class="periodic-lower" id="periodic-lower"></div>
+  </div>
+
+  <footer>
+    <div>Data: standard atomic weights, IUPAC 2021</div>
+    <div>Tap or click any element for details</div>
+  </footer>
+</div>
+
+<div class="detail-overlay" id="overlay"></div>
+<aside class="detail" id="detail" aria-hidden="true">
+  <div class="detail-head">
+    <button class="detail-close" id="detailClose" aria-label="Close">✕</button>
+    <div class="detail-num" id="dNum"></div>
+    <div class="detail-symbol" id="dSymbol"></div>
+    <div class="detail-name" id="dName"></div>
+    <div class="detail-cat" id="dCat"></div>
+  </div>
+  <div class="detail-body">
+    <div class="detail-row"><span class="detail-label">Atomic number</span><span class="detail-value" id="dNum2"></span></div>
+    <div class="detail-row"><span class="detail-label">Atomic mass</span><span class="detail-value" id="dMass"></span></div>
+    <div class="detail-row"><span class="detail-label">Phase at STP</span><span class="detail-value" id="dPhase"></span></div>
+    <div class="detail-row"><span class="detail-label">Group</span><span class="detail-value" id="dGroup"></span></div>
+    <div class="detail-row"><span class="detail-label">Period</span><span class="detail-value" id="dPeriod"></span></div>
+    <div class="detail-row"><span class="detail-label">Block</span><span class="detail-value" id="dBlock"></span></div>
+  </div>
+</aside>
+
+<script>
+  const categories = {
+    'alkali-metal':         { label: 'Alkali metal',         color: 'var(--c-alkali)' },
+    'alkaline-earth-metal': { label: 'Alkaline earth metal', color: 'var(--c-alkaline)' },
+    'transition-metal':     { label: 'Transition metal',     color: 'var(--c-transition)' },
+    'post-transition-metal':{ label: 'Post-transition metal',color: 'var(--c-post-transition)' },
+    'metalloid':            { label: 'Metalloid',            color: 'var(--c-metalloid)' },
+    'nonmetal':             { label: 'Nonmetal',             color: 'var(--c-nonmetal)' },
+    'halogen':              { label: 'Halogen',              color: 'var(--c-halogen)' },
+    'noble-gas':            { label: 'Noble gas',            color: 'var(--c-noble)' },
+    'lanthanide':           { label: 'Lanthanide',           color: 'var(--c-lanthanide)' },
+    'actinide':             { label: 'Actinide',             color: 'var(--c-actinide)' },
+    'unknown':              { label: 'Unknown',              color: 'var(--c-unknown)' }
+  };
+
+  const el = (n,s,name,m,c,p,col,row,phase,block) => ({num:n,symbol:s,name,mass:m,category:c,period:p,col,row,phase,block});
+
+  // Main table elements (rows 1–7)
+  const elements = [
+    el(1,  'H',  'Hydrogen',     '1.008',   'nonmetal',              1, 1,  1, 'Gas',     's'),
+    el(2,  'He', 'Helium',       '4.0026',  'noble-gas',             1, 18, 1, 'Gas',     's'),
+    el(3,  'Li', 'Lithium',      '6.94',    'alkali-metal',          2, 1,  2, 'Solid',   's'),
+    el(4,  'Be', 'Beryllium',    '9.0122',  'alkaline-earth-metal',  2, 2,  2, 'Solid',   's'),
+    el(5,  'B',  'Boron',        '10.81',   'metalloid',             2, 13, 2, 'Solid',   'p'),
+    el(6,  'C',  'Carbon',       '12.011',  'nonmetal',              2, 14, 2, 'Solid',   'p'),
+    el(7,  'N',  'Nitrogen',     '14.007',  'nonmetal',              2, 15, 2, 'Gas',     'p'),
+    el(8,  'O',  'Oxygen',       '15.999',  'nonmetal',              2, 16, 2, 'Gas',     'p'),
+    el(9,  'F',  'Fluorine',     '18.998',  'halogen',               2, 17, 2, 'Gas',     'p'),
+    el(10, 'Ne', 'Neon',         '20.180',  'noble-gas',             2, 18, 2, 'Gas',     'p'),
+    el(11, 'Na', 'Sodium',       '22.990',  'alkali-metal',          3, 1,  3, 'Solid',   's'),
+    el(12, 'Mg', 'Magnesium',    '24.305',  'alkaline-earth-metal',  3, 2,  3, 'Solid',   's'),
+    el(13, 'Al', 'Aluminium',    '26.982',  'post-transition-metal', 3, 13, 3, 'Solid',   'p'),
+    el(14, 'Si', 'Silicon',      '28.085',  'metalloid',             3, 14, 3, 'Solid',   'p'),
+    el(15, 'P',  'Phosphorus',   '30.974',  'nonmetal',              3, 15, 3, 'Solid',   'p'),
+    el(16, 'S',  'Sulfur',       '32.06',   'nonmetal',              3, 16, 3, 'Solid',   'p'),
+    el(17, 'Cl', 'Chlorine',     '35.45',   'halogen',               3, 17, 3, 'Gas',     'p'),
+    el(18, 'Ar', 'Argon',        '39.948',  'noble-gas',             3, 18, 3, 'Gas',     'p'),
+    el(19, 'K',  'Potassium',    '39.098',  'alkali-metal',          4, 1,  4, 'Solid',   's'),
+    el(20, 'Ca', 'Calcium',      '40.078',  'alkaline-earth-metal',  4, 2,  4, 'Solid',   's'),
+    el(21, 'Sc', 'Scandium',     '44.956',  'transition-metal',      4, 3,  4, 'Solid',   'd'),
+    el(22, 'Ti', 'Titanium',     '47.867',  'transition-metal',      4, 4,  4, 'Solid',   'd'),
+    el(23, 'V',  'Vanadium',     '50.942',  'transition-metal',      4, 5,  4, 'Solid',   'd'),
+    el(24, 'Cr', 'Chromium',     '51.996',  'transition-metal',      4, 6,  4, 'Solid',   'd'),
+    el(25, 'Mn', 'Manganese',    '54.938',  'transition-metal',      4, 7,  4, 'Solid',   'd'),
+    el(26, 'Fe', 'Iron',         '55.845',  'transition-metal',      4, 8,  4, 'Solid',   'd'),
+    el(27, 'Co', 'Cobalt',       '58.933',  'transition-metal',      4, 9,  4, 'Solid',   'd'),
+    el(28, 'Ni', 'Nickel',       '58.693',  'transition-metal',      4, 10, 4, 'Solid',   'd'),
+    el(29, 'Cu', 'Copper',       '63.546',  'transition-metal',      4, 11, 4, 'Solid',   'd'),
+    el(30, 'Zn', 'Zinc',         '65.38',   'transition-metal',      4, 12, 4, 'Solid',   'd'),
+    el(31, 'Ga', 'Gallium',      '69.723',  'post-transition-metal', 4, 13, 4, 'Solid',   'p'),
+    el(32, 'Ge', 'Germanium',    '72.630',  'metalloid',             4, 14, 4, 'Solid',   'p'),
+    el(33, 'As', 'Arsenic',      '74.922',  'metalloid',             4, 15, 4, 'Solid',   'p'),
+    el(34, 'Se', 'Selenium',     '78.971',  'nonmetal',              4, 16, 4, 'Solid',   'p'),
+    el(35, 'Br', 'Bromine',      '79.904',  'halogen',               4, 17, 4, 'Liquid',  'p'),
+    el(36, 'Kr', 'Krypton',      '83.798',  'noble-gas',             4, 18, 4, 'Gas',     'p'),
+    el(37, 'Rb', 'Rubidium',     '85.468',  'alkali-metal',          5, 1,  5, 'Solid',   's'),
+    el(38, 'Sr', 'Strontium',    '87.62',   'alkaline-earth-metal',  5, 2,  5, 'Solid',   's'),
+    el(39, 'Y',  'Yttrium',      '88.906',  'transition-metal',      5, 3,  5, 'Solid',   'd'),
+    el(40, 'Zr', 'Zirconium',    '91.224',  'transition-metal',      5, 4,  5, 'Solid',   'd'),
+    el(41, 'Nb', 'Niobium',      '92.906',  'transition-metal',      5, 5,  5, 'Solid',   'd'),
+    el(42, 'Mo', 'Molybdenum',   '95.95',   'transition-metal',      5, 6,  5, 'Solid',   'd'),
+    el(43, 'Tc', 'Technetium',   '[98]',    'transition-metal',      5, 7,  5, 'Solid',   'd'),
+    el(44, 'Ru', 'Ruthenium',    '101.07',  'transition-metal',      5, 8,  5, 'Solid',   'd'),
+    el(45, 'Rh', 'Rhodium',      '102.91',  'transition-metal',      5, 9,  5, 'Solid',   'd'),
+    el(46, 'Pd', 'Palladium',    '106.42',  'transition-metal',      5, 10, 5, 'Solid',   'd'),
+    el(47, 'Ag', 'Silver',       '107.87',  'transition-metal',      5, 11, 5, 'Solid',   'd'),
+    el(48, 'Cd', 'Cadmium',      '112.41',  'transition-metal',      5, 12, 5, 'Solid',   'd'),
+    el(49, 'In', 'Indium',       '114.82',  'post-transition-metal', 5, 13, 5, 'Solid',   'p'),
+    el(50, 'Sn', 'Tin',          '118.71',  'post-transition-metal', 5, 14, 5, 'Solid',   'p'),
+    el(51, 'Sb', 'Antimony',     '121.76',  'metalloid',             5, 15, 5, 'Solid',   'p'),
+    el(52, 'Te', 'Tellurium',    '127.60',  'metalloid',             5, 16, 5, 'Solid',   'p'),
+    el(53, 'I',  'Iodine',       '126.90',  'halogen',               5, 17, 5, 'Solid',   'p'),
+    el(54, 'Xe', 'Xenon',        '131.29',  'noble-gas',             5, 18, 5, 'Gas',     'p'),
+    el(55, 'Cs', 'Caesium',      '132.91',  'alkali-metal',          6, 1,  6, 'Solid',   's'),
+    el(56, 'Ba', 'Barium',       '137.33',  'alkaline-earth-metal',  6, 2,  6, 'Solid',   's'),
+    el(72, 'Hf', 'Hafnium',      '178.49',  'transition-metal',      6, 4,  6, 'Solid',   'd'),
+    el(73, 'Ta', 'Tantalum',     '180.95',  'transition-metal',      6, 5,  6, 'Solid',   'd'),
+    el(74, 'W',  'Tungsten',     '183.84',  'transition-metal',      6, 6,  6, 'Solid',   'd'),
+    el(75, 'Re', 'Rhenium',      '186.21',  'transition-metal',      6, 7,  6, 'Solid',   'd'),
+    el(76, 'Os', 'Osmium',       '190.23',  'transition-metal',      6, 8,  6, 'Solid',   'd'),
+    el(77, 'Ir', 'Iridium',      '192.22',  'transition-metal',      6, 9,  6, 'Solid',   'd'),
+    el(78, 'Pt', 'Platinum',     '195.08',  'transition-metal',      6, 10, 6, 'Solid',   'd'),
+    el(79, 'Au', 'Gold',         '196.97',  'transition-metal',      6, 11, 6, 'Solid',   'd'),
+    el(80, 'Hg', 'Mercury',      '200.59',  'transition-metal',      6, 12, 6, 'Liquid',  'd'),
+    el(81, 'Tl', 'Thallium',     '204.38',  'post-transition-metal', 6, 13, 6, 'Solid',   'p'),
+    el(82, 'Pb', 'Lead',         '207.2',   'post-transition-metal', 6, 14, 6, 'Solid',   'p'),
+    el(83, 'Bi', 'Bismuth',      '208.98',  'post-transition-metal', 6, 15, 6, 'Solid',   'p'),
+    el(84, 'Po', 'Polonium',     '[209]',   'post-transition-metal', 6, 16, 6, 'Solid',   'p'),
+    el(85, 'At', 'Astatine',     '[210]',   'halogen',               6, 17, 6, 'Solid',   'p'),
+    el(86, 'Rn', 'Radon',        '[222]',   'noble-gas',             6, 18, 6, 'Gas',     'p'),
+    el(87, 'Fr', 'Francium',     '[223]',   'alkali-metal',          7, 1,  7, 'Solid',   's'),
+    el(88, 'Ra', 'Radium',       '[226]',   'alkaline-earth-metal',  7, 2,  7, 'Solid',   's'),
+    el(104,'Rf', 'Rutherfordium','[267]',   'transition-metal',      7, 4,  7, 'Unknown', 'd'),
+    el(105,'Db', 'Dubnium',      '[268]',   'transition-metal',      7, 5,  7, 'Unknown', 'd'),
+    el(106,'Sg', 'Seaborgium',   '[269]',   'transition-metal',      7, 6,  7, 'Unknown', 'd'),
+    el(107,'Bh', 'Bohrium',      '[270]',   'transition-metal',      7, 7,  7, 'Unknown', 'd'),
+    el(108,'Hs', 'Hassium',      '[269]',   'transition-metal',      7, 8,  7, 'Unknown', 'd'),
+    el(109,'Mt', 'Meitnerium',   '[278]',   'unknown',               7, 9,  7, 'Unknown', 'd'),
+    el(110,'Ds', 'Darmstadtium', '[281]',   'unknown',               7, 10, 7, 'Unknown', 'd'),
+    el(111,'Rg', 'Roentgenium',  '[282]',   'unknown',               7, 11, 7, 'Unknown', 'd'),
+    el(112,'Cn', 'Copernicium',  '[285]',   'transition-metal',      7, 12, 7, 'Unknown', 'd'),
+    el(113,'Nh', 'Nihonium',     '[286]',   'post-transition-metal', 7, 13, 7, 'Unknown', 'p'),
+    el(114,'Fl', 'Flerovium',    '[289]',   'post-transition-metal', 7, 14, 7, 'Unknown', 'p'),
+    el(115,'Mc', 'Moscovium',    '[290]',   'post-transition-metal', 7, 15, 7, 'Unknown', 'p'),
+    el(116,'Lv', 'Livermorium',  '[293]',   'post-transition-metal', 7, 16, 7, 'Unknown', 'p'),
+    el(117,'Ts', 'Tennessine',   '[294]',   'halogen',               7, 17, 7, 'Unknown', 'p'),
+    el(118,'Og', 'Oganesson',    '[294]',   'noble-gas',             7, 18, 7, 'Unknown', 'p')
+  ];
+
+  // Lanthanides (lower row 1) and Actinides (lower row 2)
+  const lower = [
+    el(57, 'La', 'Lanthanum',     '138.91', 'lanthanide', 6, 3,  1, 'Solid', 'd'),
+    el(58, 'Ce', 'Cerium',        '140.12', 'lanthanide', 6, 4,  1, 'Solid', 'f'),
+    el(59, 'Pr', 'Praseodymium',  '140.91', 'lanthanide', 6, 5,  1, 'Solid', 'f'),
+    el(60, 'Nd', 'Neodymium',     '144.24', 'lanthanide', 6, 6,  1, 'Solid', 'f'),
+    el(61, 'Pm', 'Promethium',    '[145]',  'lanthanide', 6, 7,  1, 'Solid', 'f'),
+    el(62, 'Sm', 'Samarium',      '150.36', 'lanthanide', 6, 8,  1, 'Solid', 'f'),
+    el(63, 'Eu', 'Europium',      '151.96', 'lanthanide', 6, 9,  1, 'Solid', 'f'),
+    el(64, 'Gd', 'Gadolinium',    '157.25', 'lanthanide', 6, 10, 1, 'Solid', 'f'),
+    el(65, 'Tb', 'Terbium',       '158.93', 'lanthanide', 6, 11, 1, 'Solid', 'f'),
+    el(66, 'Dy', 'Dysprosium',    '162.50', 'lanthanide', 6, 12, 1, 'Solid', 'f'),
+    el(67, 'Ho', 'Holmium',       '164.93', 'lanthanide', 6, 13, 1, 'Solid', 'f'),
+    el(68, 'Er', 'Erbium',        '167.26', 'lanthanide', 6, 14, 1, 'Solid', 'f'),
+    el(69, 'Tm', 'Thulium',       '168.93', 'lanthanide', 6, 15, 1, 'Solid', 'f'),
+    el(70, 'Yb', 'Ytterbium',     '173.05', 'lanthanide', 6, 16, 1, 'Solid', 'f'),
+    el(71, 'Lu', 'Lutetium',      '174.97', 'lanthanide', 6, 17, 1, 'Solid', 'd'),
+    el(89, 'Ac', 'Actinium',      '[227]',  'actinide',   7, 3,  2, 'Solid', 'd'),
+    el(90, 'Th', 'Thorium',       '232.04', 'actinide',   7, 4,  2, 'Solid', 'f'),
+    el(91, 'Pa', 'Protactinium',  '231.04', 'actinide',   7, 5,  2, 'Solid', 'f'),
+    el(92, 'U',  'Uranium',       '238.03', 'actinide',   7, 6,  2, 'Solid', 'f'),
+    el(93, 'Np', 'Neptunium',     '[237]',  'actinide',   7, 7,  2, 'Solid', 'f'),
+    el(94, 'Pu', 'Plutonium',     '[244]',  'actinide',   7, 8,  2, 'Solid', 'f'),
+    el(95, 'Am', 'Americium',     '[243]',  'actinide',   7, 9,  2, 'Solid', 'f'),
+    el(96, 'Cm', 'Curium',        '[247]',  'actinide',   7, 10, 2, 'Solid', 'f'),
+    el(97, 'Bk', 'Berkelium',     '[247]',  'actinide',   7, 11, 2, 'Solid', 'f'),
+    el(98, 'Cf', 'Californium',   '[251]',  'actinide',   7, 12, 2, 'Solid', 'f'),
+    el(99, 'Es', 'Einsteinium',   '[252]',  'actinide',   7, 13, 2, 'Solid', 'f'),
+    el(100,'Fm', 'Fermium',       '[257]',  'actinide',   7, 14, 2, 'Unknown','f'),
+    el(101,'Md', 'Mendelevium',   '[258]',  'actinide',   7, 15, 2, 'Unknown','f'),
+    el(102,'No', 'Nobelium',      '[259]',  'actinide',   7, 16, 2, 'Unknown','f'),
+    el(103,'Lr', 'Lawrencium',    '[266]',  'actinide',   7, 17, 2, 'Unknown','d')
+  ];
+
+  const catVar = c => `var(--c-${c === 'alkali-metal' ? 'alkali' : c === 'alkaline-earth-metal' ? 'alkaline' : c === 'transition-metal' ? 'transition' : c === 'post-transition-metal' ? 'post-transition' : c === 'noble-gas' ? 'noble' : c})`;
+
+  // Render legend
+  const legend = document.getElementById('legend');
+  legend.innerHTML = Object.entries(categories).map(([key, val]) =>
+    `<div class="legend-item" data-cat="${key}">
+       <span class="legend-dot" style="background:${val.color};color:${val.color}"></span>
+       ${val.label}
+     </div>`
+  ).join('');
+
+  // Render main table
+  const periodic = document.getElementById('periodic');
+  const lowerEl = document.getElementById('periodic-lower');
+
+  function renderEl(e, lowerRow=false) {
+    const div = document.createElement('div');
+    div.className = 'element';
+    div.dataset.num = e.num;
+    div.dataset.cat = e.category;
+    div.style.setProperty('--c', catVar(e.category));
+    if (lowerRow) {
+      div.style.gridColumn = e.col;
+      div.style.gridRow = e.row;
+    } else {
+      div.style.gridColumn = e.col;
+      div.style.gridRow = e.row;
+    }
+    div.innerHTML = `
+      <div class="e-num">${e.num}</div>
+      <div class="e-symbol">${e.symbol}</div>
+      <div class="e-name">${e.name}</div>
+      <div class="e-mass">${e.mass}</div>
+    `;
+    div.addEventListener('click', () => openDetail(e));
+    return div;
+  }
+
+  elements.forEach(e => periodic.appendChild(renderEl(e)));
+
+  // Series link cells
+  const laLink = document.createElement('div');
+  laLink.className = 'series-link';
+  laLink.style.gridColumn = 3;
+  laLink.style.gridRow = 6;
+  laLink.textContent = '57–71';
+  periodic.appendChild(laLink);
+
+  const acLink = document.createElement('div');
+  acLink.className = 'series-link actinide-link';
+  acLink.style.gridColumn = 3;
+  acLink.style.gridRow = 7;
+  acLink.textContent = '89–103';
+  periodic.appendChild(acLink);
+
+  // Lower table - lanthanides + actinides
+  // Add row labels (faint, in cols 1-2 of lower table)
+  lower.forEach(e => lowerEl.appendChild(renderEl(e, true)));
+
+  // Search
+  const search = document.getElementById('search');
+  let activeCat = null;
+
+  function applyFilters() {
+    const q = search.value.trim().toLowerCase();
+    document.querySelectorAll('.element').forEach(el => {
+      const num = el.dataset.num;
+      const cat = el.dataset.cat;
+      const data = [...elements, ...lower].find(e => e.num == num);
+      if (!data) return;
+      const matchSearch = !q || data.name.toLowerCase().includes(q) || data.symbol.toLowerCase().includes(q) || String(data.num) === q;
+      const matchCat = !activeCat || cat === activeCat;
+      el.classList.toggle('dim', !(matchSearch && matchCat));
+    });
+  }
+
+  search.addEventListener('input', applyFilters);
+
+  document.querySelectorAll('.legend-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const cat = item.dataset.cat;
+      if (activeCat === cat) {
+        activeCat = null;
+        document.querySelectorAll('.legend-item').forEach(i => i.classList.remove('active'));
+      } else {
+        activeCat = cat;
+        document.querySelectorAll('.legend-item').forEach(i => i.classList.toggle('active', i.dataset.cat === cat));
+      }
+      applyFilters();
+    });
+  });
+
+  // Detail panel
+  const detail = document.getElementById('detail');
+  const overlay = document.getElementById('overlay');
+  const detailHead = detail.querySelector('.detail-head');
+
+  function openDetail(e) {
+    document.querySelectorAll('.element').forEach(c => c.classList.remove('active'));
+    document.querySelector(`.element[data-num="${e.num}"]`)?.classList.add('active');
+
+    detailHead.style.setProperty('--c', catVar(e.category));
+    document.getElementById('dNum').textContent = `№ ${String(e.num).padStart(3, '0')}`;
+    document.getElementById('dSymbol').textContent = e.symbol;
+    document.getElementById('dName').textContent = e.name;
+    document.getElementById('dCat').textContent = categories[e.category].label;
+    document.getElementById('dNum2').textContent = e.num;
+    document.getElementById('dMass').textContent = e.mass;
+    document.getElementById('dPhase').textContent = e.phase;
+    document.getElementById('dGroup').textContent = (e.col >= 1 && e.col <= 18 && (e.category !== 'lanthanide' && e.category !== 'actinide')) ? e.col : '—';
+    document.getElementById('dPeriod').textContent = e.period;
+    document.getElementById('dBlock').textContent = e.block + '-block';
+
+    detail.classList.add('open');
+    overlay.classList.add('open');
+    detail.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeDetail() {
+    detail.classList.remove('open');
+    overlay.classList.remove('open');
+    detail.setAttribute('aria-hidden', 'true');
+    document.querySelectorAll('.element').forEach(c => c.classList.remove('active'));
+  }
+
+  document.getElementById('detailClose').addEventListener('click', closeDetail);
+  overlay.addEventListener('click', closeDetail);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+</script>
+
+</body>
+</html>
